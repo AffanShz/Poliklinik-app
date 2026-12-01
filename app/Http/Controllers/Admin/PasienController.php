@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\PasienExport;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Maatwebsite\Excel\Facades\Excel;
 
 class PasienController extends Controller
 {
@@ -13,6 +16,19 @@ class PasienController extends Controller
     {
         $pasiens = User::where('role', 'pasien')->with('poli')->get();
         return view('admin.pasien.index', compact('pasiens'));
+    }
+
+    public function exportExcel()
+    {
+        return Excel::download(new PasienExport, 'data-pasien.xlsx');
+    }
+
+    public function exportPdf()
+    {
+        $pasiens = User::where('role', 'pasien')->get();
+        $pdf = Pdf::loadView('admin.exports.pasien-pdf', compact('pasiens'));
+
+        return $pdf->download('data-pasien.pdf');
     }
 
     public function create()
@@ -69,7 +85,7 @@ class PasienController extends Controller
         ];
 
         if ($request->filled('password')) {
-            $pasien->password = Hash::make($request->password);
+            $updateData['password'] = Hash::make($request->password);
         }
 
         $pasien->update($updateData);

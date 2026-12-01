@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ObatExport;
 use App\Http\Controllers\Controller;
 use App\Models\Obat;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ObatController extends Controller
 {
@@ -12,6 +15,19 @@ class ObatController extends Controller
     {
         $obats = Obat::all();
         return view('admin.obat.index', compact('obats'));
+    }
+
+    public function exportExcel()
+    {
+        return Excel::download(new ObatExport, 'data-obat.xlsx');
+    }
+
+    public function exportPdf()
+    {
+        $obats = Obat::all();
+        $pdf = Pdf::loadView('admin.exports.obat-pdf', compact('obats'));
+
+        return $pdf->download('data-obat.pdf');
     }
 
     public function create()
@@ -24,19 +40,20 @@ class ObatController extends Controller
         $request->validate([
             'nama_obat' => 'required|string',
             'kemasan' => 'required|string',
+            'stok' => 'required|integer|min:0',
             'harga' => 'required|integer',
         ]);
 
         Obat::create([
             'nama_obat' => $request->nama_obat,
             'kemasan' => $request->kemasan,
-            'harga' => $request->harga
+            'stok' => $request->stok,
+            'harga' => $request->harga,
         ]);
 
         return redirect()
             ->route('obat.index')
-            ->with('message', 'Data Obat Berhasil dibuat')
-            ->with('type', 'success');
+            ->with('success', 'Data Obat berhasil ditambahkan.');
     }
 
     public function edit(string $id)
@@ -52,6 +69,7 @@ class ObatController extends Controller
         $request->validate([
             'nama_obat' => 'required|string',
             'kemasan' => 'nullable|string',
+            'stok' => 'required|integer|min:0',
             'harga' => 'required|integer',
         ]);
 
@@ -59,13 +77,13 @@ class ObatController extends Controller
         $obat->update([
             'nama_obat' => $request->nama_obat,
             'kemasan' => $request->kemasan,
-            'harga' => $request->harga
+            'stok' => $request->stok,
+            'harga' => $request->harga,
         ]);
 
         return redirect()
             ->route('obat.index')
-            ->with('message', 'Data Obat berhasil di edit')
-            ->with('type', 'success');
+            ->with('success', 'Data Obat berhasil diperbarui.');
     }
 
     public function destroy(string $id)
@@ -75,7 +93,6 @@ class ObatController extends Controller
 
         return redirect()
             ->route('obat.index')
-            ->with('message', 'Data Obat berhasil di Hapus')
-            ->with('type', 'success');
+            ->with('success', 'Data Obat berhasil dihapus.');
     }
 }
